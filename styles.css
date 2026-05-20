@@ -257,8 +257,14 @@ h4 {
 }
 
 .command-deck {
+  flex-wrap: nowrap;
   justify-content: flex-end;
-  max-width: 430px;
+  min-width: max-content;
+  max-width: none;
+}
+
+.command-deck .command-button {
+  flex: 0 0 auto;
 }
 
 .primary-button,
@@ -974,6 +980,16 @@ dd {
   .toolbar {
     width: 100%;
     justify-content: stretch;
+  }
+
+  .command-deck {
+    overflow-x: auto;
+    justify-content: flex-start;
+    padding-bottom: 6px;
+  }
+
+  .command-deck .command-button {
+    flex: 0 0 auto;
   }
 
   .primary-button,
