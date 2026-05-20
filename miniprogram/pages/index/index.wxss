@@ -11,6 +11,96 @@
   padding: 4rpx 6rpx 24rpx;
 }
 
+.login-screen {
+  min-height: calc(100vh - 56rpx);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.login-card {
+  width: 100%;
+  padding: 34rpx 28rpx;
+  border: 6rpx solid #0b0b0f;
+  background: #f7f1df;
+  color: #0b0b0f;
+  box-shadow: 12rpx 12rpx 0 #000;
+  overflow: hidden;
+  position: relative;
+}
+
+.login-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(-18deg, transparent 0 18rpx, rgba(230, 0, 18, 0.08) 18rpx 22rpx);
+}
+
+.login-card > view,
+.login-card > button {
+  position: relative;
+  z-index: 1;
+}
+
+.login-card .brand-name {
+  color: #0b0b0f;
+}
+
+.login-title {
+  margin-top: 18rpx;
+  font-size: 64rpx;
+  line-height: 1;
+  font-weight: 900;
+  color: #0b0b0f;
+  text-shadow: 4rpx 4rpx 0 #e60012, 7rpx 7rpx 0 #000;
+}
+
+.login-copy,
+.login-foot {
+  margin-top: 20rpx;
+  color: #585b63;
+  font-size: 25rpx;
+  font-weight: 800;
+}
+
+.login-foot {
+  font-size: 22rpx;
+}
+
+.login-status {
+  margin-top: 22rpx;
+  padding: 18rpx;
+  border: 4rpx solid #0b0b0f;
+  background: #fffdf4;
+  color: #585b63;
+  font-size: 24rpx;
+  font-weight: 900;
+}
+
+.login-status.success {
+  color: #006c3f;
+  border-color: #006c3f;
+}
+
+.login-status.error {
+  color: #9f0010;
+  border-color: #e60012;
+}
+
+.login-command {
+  width: 100%;
+  min-height: 82rpx;
+  margin-top: 18rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  clip-path: polygon(0 0, calc(100% - 18rpx) 0, 100% 100%, 12rpx 100%);
+  font-size: 28rpx;
+  font-weight: 900;
+  box-shadow: 7rpx 7rpx 0 #000;
+}
+
 .brand-row {
   display: flex;
   align-items: center;
@@ -259,6 +349,17 @@
   color: #585b63;
   font-size: 24rpx;
   font-weight: 800;
+}
+
+.cloud-status {
+  margin-top: 16rpx;
+  padding: 16rpx;
+  border: 4rpx solid #0b0b0f;
+  background: #fffdf4;
+  color: #585b63;
+  font-size: 21rpx;
+  font-weight: 800;
+  word-break: break-all;
 }
 
 .status-line.success {

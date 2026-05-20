@@ -3,6 +3,7 @@
   "compileType": "miniprogram",
   "libVersion": "3.16.0",
   "miniprogramRoot": "miniprogram/",
+  "cloudfunctionRoot": "cloudfunctions/",
   "projectname": "进项发票匹配",
   "setting": {
     "urlCheck": false,

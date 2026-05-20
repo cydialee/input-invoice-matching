@@ -143,6 +143,16 @@ Page({
     ],
     activeView: "upload",
     activeFilter: "all",
+    isLoggedIn: false,
+    demoMode: false,
+    userProfile: null,
+    userDisplayName: "未登录",
+    openid: "",
+    loginStatus: "请使用微信登录进入你的专属匹配工作台。",
+    loginStatusType: "",
+    certCloudFileID: "",
+    ledgerCloudFileID: "",
+    currentJobId: "",
     report: emptyReport,
     summary: emptyReport.summary,
     matches: [],
@@ -215,6 +225,77 @@ Page({
     this.applyReport(demoReport);
   },
 
+  loginWithWechat() {
+    if (!wx.cloud) {
+      this.setData({
+        loginStatus: "当前基础库未启用 wx.cloud，请在开发者工具开启云开发后重试。",
+        loginStatusType: "error"
+      });
+      return;
+    }
+
+    this.setData({
+      loginStatus: "正在请求微信授权...",
+      loginStatusType: ""
+    });
+    wx.getUserProfile({
+      desc: "用于显示当前登录用户并创建发票匹配工作区",
+      success: ({ userInfo }) => {
+        this.setData({
+          loginStatus: "正在创建云端工作区...",
+          userProfile: userInfo,
+          userDisplayName: userInfo.nickName || "微信用户"
+        });
+        wx.cloud.callFunction({
+          name: "userLogin",
+          data: {
+            profile: {
+              nickName: userInfo.nickName,
+              avatarUrl: userInfo.avatarUrl
+            }
+          },
+          success: (res) => {
+            const result = res.result || {};
+            this.setData({
+              isLoggedIn: true,
+              demoMode: false,
+              openid: result.openid || "",
+              loginStatus: "登录成功，工作区已就绪。",
+              loginStatusType: "success",
+              uploadStatus: "已登录，可选择表格并上传到云端。",
+              statusType: "success"
+            });
+          },
+          fail: (error) => {
+            this.setData({
+              loginStatus: `云端登录失败：${error.errMsg || "请检查云函数 userLogin"}`,
+              loginStatusType: "error"
+            });
+          }
+        });
+      },
+      fail: () => {
+        this.setData({
+          loginStatus: "你取消了微信授权，可稍后再次登录。",
+          loginStatusType: "error"
+        });
+      }
+    });
+  },
+
+  enterDemoMode() {
+    this.setData({
+      isLoggedIn: true,
+      demoMode: true,
+      userDisplayName: "演示用户",
+      openid: "demo-openid",
+      loginStatus: "已进入演示模式。",
+      loginStatusType: "success",
+      uploadStatus: "演示模式不会写入云端，可体验完整界面。",
+      statusType: "success"
+    });
+  },
+
   setView(event) {
     this.setData({ activeView: event.currentTarget.dataset.view });
   },
@@ -240,11 +321,38 @@ Page({
           uploadStatus: "文件已选择，可继续选择另一份或运行匹配。",
           statusType: "success"
         });
+        this.uploadChosenFile(fileKey, file);
       },
       fail: () => {
         this.setData({
           uploadStatus: "未选择文件。",
           statusType: ""
+        });
+      }
+    });
+  },
+
+  uploadChosenFile(fileKey, file) {
+    if (this.data.demoMode || !wx.cloud || !this.data.openid) return;
+    const kind = fileKey === "certFile" ? "cert" : "ledger";
+    const safeName = (file.name || `${kind}.xlsx`).replace(/[\\/:*?"<>|]/g, "_");
+    const cloudPath = `users/${this.data.openid}/uploads/${Date.now()}-${kind}-${safeName}`;
+    wx.cloud.uploadFile({
+      cloudPath,
+      filePath: file.path,
+      success: (res) => {
+        const updates = {
+          uploadStatus: `${safeName} 已上传到云端。`,
+          statusType: "success"
+        };
+        if (kind === "cert") updates.certCloudFileID = res.fileID;
+        if (kind === "ledger") updates.ledgerCloudFileID = res.fileID;
+        this.setData(updates);
+      },
+      fail: (error) => {
+        this.setData({
+          uploadStatus: `云端上传失败：${error.errMsg || "请检查云存储权限"}`,
+          statusType: "error"
         });
       }
     });
@@ -318,6 +426,7 @@ Page({
           }
           wx.hideLoading();
           this.applyReport(res.data);
+          this.createCloudMatchJob(res.data);
           this.setData({
             activeView: "evaluation",
             uploadStatus: `匹配完成：已匹配 ${res.data.summary.matched_count} 张，需复核 ${res.data.summary.review_count} 张。`,
@@ -342,6 +451,32 @@ Page({
         statusType: "error"
       });
     }
+  },
+
+  createCloudMatchJob(report) {
+    if (this.data.demoMode || !wx.cloud || !this.data.openid) return;
+    wx.cloud.callFunction({
+      name: "createMatchJob",
+      data: {
+        period: report.period || report.summary?.period || "",
+        files: {
+          certification: {
+            fileID: this.data.certCloudFileID,
+            name: this.data.certFileName
+          },
+          ledger: {
+            fileID: this.data.ledgerCloudFileID,
+            name: this.data.ledgerFileName
+          }
+        },
+        summary: report.summary || {},
+        downloadUrl: report.download_url || ""
+      },
+      success: (res) => {
+        const jobId = res.result?.jobId || "";
+        this.setData({ currentJobId: jobId });
+      }
+    });
   },
 
   confirmMapping() {

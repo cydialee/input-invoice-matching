@@ -38,6 +38,26 @@ D:\微信小程序开发\new-chat-2\miniprogram
 
 小程序版保留网页端的上传、字段映射、自动匹配、评估、差异处理和导出能力，并针对手机操作增加了底部功能切换和底部命令栏。开发者工具调试本地接口时，项目已关闭 URL 校验；运行真实匹配前请先启动上面的本地服务。
 
+### 小程序登录与后台
+
+小程序端已加入微信登录界面，并预留 CloudBase 后台：
+
+- `cloudfunctions/userLogin`：微信登录并写入用户资料
+- `cloudfunctions/createMatchJob`：登记客户上传表格与匹配任务
+- `cloudfunctions/saveReportAsset`：登记生成后的结果表格
+- `docs/cloudbase-backend-design.md`：数据库集合、云存储路径和权限设计
+
+使用前需要把 `miniprogram/app.js` 中的 `your-cloudbase-env-id` 替换为你的云开发环境 ID，并在云开发控制台创建集合：
+
+```text
+users
+match_jobs
+file_assets
+review_actions
+```
+
+然后在微信开发者工具中右键 `cloudfunctions` 下的函数目录，上传并部署。
+
 ## 主要文件
 
 - `server.py`：本地 HTTP 服务与匹配接口
@@ -46,4 +66,6 @@ D:\微信小程序开发\new-chat-2\miniprogram
 - `styles.css`：界面视觉样式
 - `app.js`：页面交互与数据渲染
 - `miniprogram/`：微信开发者工具小程序 MVP
+- `cloudfunctions/`：小程序登录、匹配任务、报表登记云函数
+- `docs/cloudbase-backend-design.md`：CloudBase 后台设计
 - `sample-data.js` / `sample-match-report.json`：示例匹配数据

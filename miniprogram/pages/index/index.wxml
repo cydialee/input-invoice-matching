@@ -1,5 +1,24 @@
 <view class="app">
-  <view class="hero">
+  <view wx:if="{{!isLoggedIn}}" class="login-screen">
+    <view class="login-card">
+      <view class="brand-row">
+        <view class="brand-mark">F</view>
+        <view>
+          <view class="brand-name">发票勾稽台</view>
+          <view class="brand-sub">WECHAT LOGIN // MINI</view>
+        </view>
+      </view>
+      <view class="scene-label">ACCESS GATE</view>
+      <view class="login-title">微信登录</view>
+      <view class="login-copy">登录后会为你创建专属工作区，用于保存上传表格、匹配任务、生成结果和复核记录。</view>
+      <view class="login-status {{loginStatusType}}">{{loginStatus}}</view>
+      <button class="login-command red" bindtap="loginWithWechat">WX 微信一键登录</button>
+      <button class="login-command ghost" bindtap="enterDemoMode">DEMO 先体验界面</button>
+      <view class="login-foot">后台身份以 CloudBase 注入的 OPENID 为准，昵称头像仅用于界面展示。</view>
+    </view>
+  </view>
+
+  <view wx:else class="hero">
     <view class="brand-row">
       <view class="brand-mark">F</view>
       <view>
@@ -9,10 +28,10 @@
     </view>
     <view class="scene-label">MISSION // INPUT TAX TRACE</view>
     <view class="title">进项发票追溯匹配</view>
-    <view class="subtitle">认证清单、序时账、进项明细账，一屏完成追溯勾稽。</view>
+    <view class="subtitle">{{userDisplayName}} · 认证清单、序时账、进项明细账，一屏完成追溯勾稽。</view>
   </view>
 
-  <scroll-view class="content" scroll-y enhanced show-scrollbar="{{false}}">
+  <scroll-view wx:if="{{isLoggedIn}}" class="content" scroll-y enhanced show-scrollbar="{{false}}">
     <view class="kpi-grid">
       <view class="metric">
         <text class="metric-label">认证发票</text>
@@ -62,6 +81,11 @@
       </view>
 
       <view class="status-line {{statusType}}">{{uploadStatus}}</view>
+      <view class="cloud-status">
+        <view>认证清单云文件：{{certCloudFileID || "待上传云端"}}</view>
+        <view>账簿云文件：{{ledgerCloudFileID || "待上传云端"}}</view>
+        <view>当前任务：{{currentJobId || "未创建"}}</view>
+      </view>
 
       <view class="process-strip">
         <view class="process done">解析</view>
@@ -231,13 +255,13 @@
     </view>
   </scroll-view>
 
-  <view class="bottom-actions">
+  <view wx:if="{{isLoggedIn}}" class="bottom-actions">
     <button class="bottom-command ghost" bindtap="clearData">RESET 清空</button>
     <button class="bottom-command gold" bindtap="exportExcel">OUT 导出</button>
     <button class="bottom-command red" bindtap="runMatch">RUN 匹配</button>
   </view>
 
-  <view class="tabbar">
+  <view wx:if="{{isLoggedIn}}" class="tabbar">
     <block wx:for="{{tabs}}" wx:key="id">
       <button class="tab {{activeView === item.id ? 'active' : ''}}" data-view="{{item.id}}" bindtap="setView">
         <text>{{item.no}}</text>
