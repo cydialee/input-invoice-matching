@@ -2,13 +2,13 @@ App({
   onLaunch() {
     if (wx.cloud) {
       wx.cloud.init({
-        env: "your-cloudbase-env-id",
+        env: "cloud1-d9gplh0t75a05042b",
         traceUser: true
       });
     }
   },
   globalData: {
     apiBase: "http://127.0.0.1:8765",
-    cloudEnv: "your-cloudbase-env-id"
+    cloudEnv: "cloud1-d9gplh0t75a05042b"
   }
 });

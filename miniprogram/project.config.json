@@ -1,7 +1,7 @@
 {
-  "appid": "touristappid",
+  "appid": "wxa773b29348681824",
   "compileType": "miniprogram",
-  "libVersion": "latest",
+  "libVersion": "3.16.0",
   "miniprogramRoot": "./",
   "cloudfunctionRoot": "../cloudfunctions/",
   "projectname": "进项发票匹配",

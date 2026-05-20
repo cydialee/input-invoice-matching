@@ -47,7 +47,13 @@ D:\微信小程序开发\new-chat-2\miniprogram
 - `cloudfunctions/saveReportAsset`：登记生成后的结果表格
 - `docs/cloudbase-backend-design.md`：数据库集合、云存储路径和权限设计
 
-使用前需要把 `miniprogram/app.js` 中的 `your-cloudbase-env-id` 替换为你的云开发环境 ID，并在云开发控制台创建集合：
+当前小程序已绑定云开发环境：
+
+```text
+cloud1-d9gplh0t75a05042b
+```
+
+使用前请确认云开发控制台已存在以下集合：
 
 ```text
 users
