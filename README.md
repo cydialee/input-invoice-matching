@@ -28,6 +28,16 @@ http://127.0.0.1:8765/
 python server.py
 ```
 
+## 小程序版本
+
+微信开发者工具中选择“导入项目”，项目目录选择：
+
+```text
+D:\微信小程序开发\new-chat-2\miniprogram
+```
+
+小程序版保留网页端的上传、字段映射、自动匹配、评估、差异处理和导出能力，并针对手机操作增加了底部功能切换和底部命令栏。开发者工具调试本地接口时，项目已关闭 URL 校验；运行真实匹配前请先启动上面的本地服务。
+
 ## 主要文件
 
 - `server.py`：本地 HTTP 服务与匹配接口
@@ -35,4 +45,5 @@ python server.py
 - `index.html`：MVP 页面结构
 - `styles.css`：界面视觉样式
 - `app.js`：页面交互与数据渲染
+- `miniprogram/`：微信开发者工具小程序 MVP
 - `sample-data.js` / `sample-match-report.json`：示例匹配数据

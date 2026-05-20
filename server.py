@@ -5,6 +5,7 @@ import warnings
 warnings.filterwarnings("ignore", category=DeprecationWarning)
 
 import cgi
+import base64
 import json
 import mimetypes
 import os
@@ -43,6 +44,9 @@ class MvpHandler(SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_POST(self):
+        if self.path == "/api/match-base64":
+            self.handle_base64_match()
+            return
         if self.path != "/api/match":
             self.send_json(404, {"error": "not_found"})
             return
@@ -71,6 +75,28 @@ class MvpHandler(SimpleHTTPRequestHandler):
                 shutil.copyfileobj(cert_item.file, handle)
             with ledger_path.open("wb") as handle:
                 shutil.copyfileobj(ledger_item.file, handle)
+            report = match_files(cert_path, ledger_path)
+            self.send_json(200, report)
+        except Exception as exc:
+            self.send_json(500, {"error": "match_failed", "message": str(exc)})
+
+    def handle_base64_match(self):
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            payload = json.loads(self.rfile.read(length).decode("utf-8"))
+            cert_item = payload.get("certFile") or {}
+            ledger_item = payload.get("ledgerFile") or {}
+            if not cert_item.get("contentBase64") or not ledger_item.get("contentBase64"):
+                self.send_json(400, {"error": "missing_files", "message": "请同时上传认证清单和进项税明细账。"})
+                return
+
+            UPLOAD_DIR.mkdir(exist_ok=True)
+            tmp = UPLOAD_DIR / f"run_{int(time.time() * 1000)}"
+            tmp.mkdir()
+            cert_path = tmp / Path(cert_item.get("name") or "certification.xlsx").name
+            ledger_path = tmp / Path(ledger_item.get("name") or "ledger.xlsx").name
+            cert_path.write_bytes(base64.b64decode(cert_item["contentBase64"]))
+            ledger_path.write_bytes(base64.b64decode(ledger_item["contentBase64"]))
             report = match_files(cert_path, ledger_path)
             self.send_json(200, report)
         except Exception as exc:

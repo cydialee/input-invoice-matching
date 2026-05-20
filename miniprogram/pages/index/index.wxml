@@ -1,0 +1,248 @@
+<view class="app">
+  <view class="hero">
+    <view class="brand-row">
+      <view class="brand-mark">F</view>
+      <view>
+        <view class="brand-name">发票勾稽台</view>
+        <view class="brand-sub">TAX MATCH // MINI</view>
+      </view>
+    </view>
+    <view class="scene-label">MISSION // INPUT TAX TRACE</view>
+    <view class="title">进项发票追溯匹配</view>
+    <view class="subtitle">认证清单、序时账、进项明细账，一屏完成追溯勾稽。</view>
+  </view>
+
+  <scroll-view class="content" scroll-y enhanced show-scrollbar="{{false}}">
+    <view class="kpi-grid">
+      <view class="metric">
+        <text class="metric-label">认证发票</text>
+        <text class="metric-value">{{summary.invoice_count || 0}}</text>
+        <text class="metric-note">税额合计 {{taxTotalText}}</text>
+      </view>
+      <view class="metric">
+        <text class="metric-label">已匹配</text>
+        <text class="metric-value">{{summary.matched_count || 0}}</text>
+        <text class="metric-note success">平均置信度 {{avgScore}}%</text>
+      </view>
+      <view class="metric">
+        <text class="metric-label">需复核</text>
+        <text class="metric-value">{{summary.review_count || 0}}</text>
+        <text class="metric-note warning">候选与异常</text>
+      </view>
+      <view class="metric">
+        <text class="metric-label">未匹配</text>
+        <text class="metric-value">{{summary.unmatched_count || 0}}</text>
+        <text class="metric-note danger">需补线索</text>
+      </view>
+    </view>
+
+    <view wx:if="{{activeView === 'upload'}}" class="panel">
+      <view class="section-head">
+        <view>
+          <view class="scene-label dark">START POINT</view>
+          <view class="section-title">数据上传</view>
+          <view class="section-copy">支持从微信会话选择 Excel/CSV，再上传到本地匹配服务。</view>
+        </view>
+        <button class="mini-command gold" bindtap="loadDemo">DEMO 载入示例</button>
+      </view>
+
+      <view class="file-stack">
+        <button class="file-box" bindtap="chooseCertFile">
+          <view class="badge red">清单 A</view>
+          <view class="file-title">本期认证清单</view>
+          <view class="file-copy">发票号码、销方名称、金额、税额、勾选期间</view>
+          <view class="file-name">{{certFileName}}</view>
+        </button>
+        <button class="file-box cyan-border" bindtap="chooseLedgerFile">
+          <view class="badge cyan">账簿 B</view>
+          <view class="file-title">进项明细账 / 序时账</view>
+          <view class="file-copy">凭证号、入账日期、摘要、科目、供应商、金额</view>
+          <view class="file-name">{{ledgerFileName}}</view>
+        </button>
+      </view>
+
+      <view class="status-line {{statusType}}">{{uploadStatus}}</view>
+
+      <view class="process-strip">
+        <view class="process done">解析</view>
+        <view class="process done">识别</view>
+        <view class="process current">候选</view>
+        <view class="process">组合</view>
+        <view class="process">确认</view>
+      </view>
+    </view>
+
+    <view wx:if="{{activeView === 'mapping'}}" class="panel">
+      <view class="section-head">
+        <view>
+          <view class="scene-label dark">FIELD LINK</view>
+          <view class="section-title">字段映射</view>
+          <view class="section-copy">小程序版保留映射确认，避免不同账套模板误判。</view>
+        </view>
+        <button class="mini-command red" bindtap="confirmMapping">OK 确认</button>
+      </view>
+      <view class="mapping-card">
+        <view class="mapping-title">认证清单字段</view>
+        <block wx:for="{{certMappings}}" wx:key="label">
+          <view class="mapping-row">
+            <text>{{item.label}}</text>
+            <text>{{item.value}}</text>
+          </view>
+        </block>
+      </view>
+      <view class="mapping-card">
+        <view class="mapping-title">账务明细字段</view>
+        <block wx:for="{{ledgerMappings}}" wx:key="label">
+          <view class="mapping-row">
+            <text>{{item.label}}</text>
+            <text>{{item.value}}</text>
+          </view>
+        </block>
+      </view>
+      <view class="mapping-card">
+        <view class="mapping-title">匹配规则</view>
+        <block wx:for="{{rules}}" wx:key="text">
+          <view class="rule-row">
+            <text class="rule-check">{{item.enabled ? "ON" : "OFF"}}</text>
+            <text>{{item.text}}</text>
+          </view>
+        </block>
+      </view>
+    </view>
+
+    <view wx:if="{{activeView === 'matching'}}" class="panel">
+      <view class="section-head">
+        <view>
+          <view class="scene-label dark">BATTLE TABLE</view>
+          <view class="section-title">自动匹配工作台</view>
+          <view class="section-copy">点选票据查看匹配依据，底部可确认或切换候选。</view>
+        </view>
+      </view>
+      <view class="filter-row">
+        <button class="filter {{activeFilter === 'all' ? 'active' : ''}}" data-filter="all" bindtap="setFilter">全部</button>
+        <button class="filter {{activeFilter === 'review' ? 'active' : ''}}" data-filter="review" bindtap="setFilter">需复核</button>
+        <button class="filter {{activeFilter === 'unmatched' ? 'active' : ''}}" data-filter="unmatched" bindtap="setFilter">未匹配</button>
+      </view>
+      <block wx:for="{{filteredMatches}}" wx:key="invoice_uid">
+        <button class="match-card {{item.invoice_uid === selectedId ? 'selected' : ''}}" data-id="{{item.invoice_uid}}" bindtap="selectInvoice">
+          <view class="match-top">
+            <text class="pill {{item.uiClass}}">{{item.status}}</text>
+            <text class="score">{{item.confidence || 0}}%</text>
+          </view>
+          <view class="invoice-no">{{item.invoice_no || item.invoice_uid}}</view>
+          <view class="vendor">{{item.vendor || "-"}}</view>
+          <view class="match-meta">
+            <text>税额 {{item.taxText}}</text>
+            <text>{{item.voucher || "-"}}</text>
+          </view>
+        </button>
+      </block>
+
+      <view class="detail-panel">
+        <view class="detail-head">
+          <view>
+            <view class="eyebrow">当前发票</view>
+            <view class="detail-title">{{selectedMatch.invoice_no || "暂无数据"}}</view>
+          </view>
+          <text class="pill {{selectedMatch.uiClass}}">{{selectedMatch.status || "待上传"}}</text>
+        </view>
+        <view class="detail-row"><text>销方</text><text>{{selectedMatch.vendor || "-"}}</text></view>
+        <view class="detail-row"><text>税额</text><text>{{selectedMatch.taxText || "-"}}</text></view>
+        <view class="detail-row"><text>凭证号</text><text>{{selectedMatch.voucher || "-"}}</text></view>
+        <view class="detail-row"><text>入账科目</text><text>{{selectedMatch.method || "-"}}</text></view>
+        <view class="score-track"><view style="width: {{selectedMatch.confidence || 0}}%;"></view></view>
+        <view class="reason">{{selectedMatch.reason || "上传或载入示例后显示匹配依据。"}}</view>
+      </view>
+    </view>
+
+    <view wx:if="{{activeView === 'evaluation'}}" class="panel">
+      <view class="section-head">
+        <view>
+          <view class="scene-label dark">RESULT SCORE</view>
+          <view class="section-title">匹配准确率与返工率评估</view>
+          <view class="section-copy">先看自动可确定率，确认后再沉淀真实准确率。</view>
+        </view>
+        <button class="mini-command gold" bindtap="openReview">SCAN 需处理</button>
+      </view>
+      <view class="eval-grid">
+        <view class="eval-box"><text>样本发票</text><strong>{{summary.invoice_count || 0}}</strong></view>
+        <view class="eval-box"><text>自动可确定率</text><strong>{{autoRateText}}</strong></view>
+        <view class="eval-box"><text>预计返工率</text><strong>{{reworkRateText}}</strong></view>
+        <view class="eval-box"><text>组合/拆分组</text><strong>{{summary.combo_group_count || 0}}</strong></view>
+      </view>
+      <view class="mapping-card">
+        <view class="mapping-title">匹配分布</view>
+        <block wx:for="{{statusBars}}" wx:key="label">
+          <view class="bar-row">
+            <text>{{item.label}}</text>
+            <view class="bar-track"><view class="{{item.uiClass}}" style="width: {{item.width}}%;"></view></view>
+            <text>{{item.count}}</text>
+          </view>
+        </block>
+      </view>
+      <view class="mapping-card">
+        <view class="mapping-title">规则结论</view>
+        <block wx:for="{{insights}}" wx:key="*this">
+          <view class="insight">{{item}}</view>
+        </block>
+      </view>
+    </view>
+
+    <view wx:if="{{activeView === 'exceptions'}}" class="panel">
+      <view class="section-head">
+        <view>
+          <view class="scene-label dark">DANGER LIST</view>
+          <view class="section-title">差异处理</view>
+          <view class="section-copy">把未匹配、合并、摘要异常集中给手机端复核。</view>
+        </view>
+        <button class="mini-command gold" bindtap="makeReviewTask">TASK 生成</button>
+      </view>
+      <block wx:for="{{exceptions}}" wx:key="title">
+        <view class="exception-card">
+          <text class="risk {{item.levelClass}}">{{item.level}}</text>
+          <view class="exception-title">{{item.title}}</view>
+          <view class="exception-copy">{{item.copy}}</view>
+        </view>
+      </block>
+    </view>
+
+    <view wx:if="{{activeView === 'export'}}" class="panel export-panel">
+      <view class="section-head">
+        <view>
+          <view class="scene-label dark">OUTPUT</view>
+          <view class="section-title">报告导出</view>
+          <view class="section-copy">导出匹配明细、差异清单与规则留痕。</view>
+        </view>
+        <button class="mini-command red" bindtap="exportExcel">XLS 导出</button>
+      </view>
+      <view class="export-card" data-type="details" bindtap="previewExport">
+        <view class="export-title">匹配明细表</view>
+        <view>发票、凭证、科目、差异与确认状态。</view>
+      </view>
+      <view class="export-card" data-type="exceptions" bindtap="previewExport">
+        <view class="export-title">差异清单</view>
+        <view>未匹配、重复匹配、跨期入账、红字发票。</view>
+      </view>
+      <view class="export-card" data-type="rules" bindtap="previewExport">
+        <view class="export-title">规则留痕</view>
+        <view>字段映射、规则开关、人工确认记录。</view>
+      </view>
+      <view class="preview-box">{{exportPreview}}</view>
+    </view>
+  </scroll-view>
+
+  <view class="bottom-actions">
+    <button class="bottom-command ghost" bindtap="clearData">RESET 清空</button>
+    <button class="bottom-command gold" bindtap="exportExcel">OUT 导出</button>
+    <button class="bottom-command red" bindtap="runMatch">RUN 匹配</button>
+  </view>
+
+  <view class="tabbar">
+    <block wx:for="{{tabs}}" wx:key="id">
+      <button class="tab {{activeView === item.id ? 'active' : ''}}" data-view="{{item.id}}" bindtap="setView">
+        <text>{{item.no}}</text>
+        <text>{{item.label}}</text>
+      </button>
+    </block>
+  </view>
+</view>
