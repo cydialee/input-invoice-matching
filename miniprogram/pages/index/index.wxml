@@ -14,7 +14,7 @@
       <view class="login-status {{loginStatusType}}">{{loginStatus}}</view>
       <button class="login-command red" bindtap="loginWithWechat">WX 微信一键登录</button>
       <button class="login-command ghost" bindtap="enterDemoMode">DEMO 先体验界面</button>
-      <view class="login-foot">后台身份以 CloudBase 注入的 OPENID 为准，昵称头像仅用于界面展示。</view>
+      <view class="login-foot">后台身份以 CloudBase 注入的 OPENID 为准，不再强制索取头像昵称授权。</view>
     </view>
   </view>
 
@@ -255,18 +255,20 @@
     </view>
   </scroll-view>
 
-  <view wx:if="{{isLoggedIn}}" class="bottom-actions">
-    <button class="bottom-command ghost" bindtap="clearData">RESET 清空</button>
-    <button class="bottom-command gold" bindtap="exportExcel">OUT 导出</button>
-    <button class="bottom-command red" bindtap="runMatch">RUN 匹配</button>
-  </view>
-
-  <view wx:if="{{isLoggedIn}}" class="tabbar">
-    <block wx:for="{{tabs}}" wx:key="id">
-      <button class="tab {{activeView === item.id ? 'active' : ''}}" data-view="{{item.id}}" bindtap="setView">
-        <text>{{item.no}}</text>
-        <text>{{item.label}}</text>
-      </button>
-    </block>
+  <view wx:if="{{isLoggedIn}}" class="mobile-dock">
+    <scroll-view class="dock-tabs" scroll-x enhanced show-scrollbar="{{false}}">
+      <view class="dock-tabs-inner">
+        <block wx:for="{{tabs}}" wx:key="id">
+          <button class="dock-tab {{activeView === item.id ? 'active' : ''}}" data-view="{{item.id}}" bindtap="setView">
+            <text>{{item.no}}</text>
+            <text>{{item.label}}</text>
+          </button>
+        </block>
+      </view>
+    </scroll-view>
+    <view class="dock-actions">
+      <button class="dock-action secondary" bindtap="handleSecondaryAction">{{secondaryActionText}}</button>
+      <button class="dock-action primary" bindtap="handlePrimaryAction">{{primaryActionText}}</button>
+    </view>
   </view>
 </view>

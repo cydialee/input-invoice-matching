@@ -150,6 +150,8 @@ Page({
     openid: "",
     loginStatus: "请使用微信登录进入你的专属匹配工作台。",
     loginStatusType: "",
+    primaryActionText: "RUN 匹配",
+    secondaryActionText: "DEMO 示例",
     certCloudFileID: "",
     ledgerCloudFileID: "",
     currentJobId: "",
@@ -235,48 +237,45 @@ Page({
     }
 
     this.setData({
-      loginStatus: "正在请求微信授权...",
+      loginStatus: "正在连接 CloudBase 工作区...",
       loginStatusType: ""
     });
-    wx.getUserProfile({
-      desc: "用于显示当前登录用户并创建发票匹配工作区",
-      success: ({ userInfo }) => {
+    let loginDone = false;
+    const loginTimer = setTimeout(() => {
+      if (loginDone) return;
+      this.setData({
+        loginStatus: "CloudBase 登录超时，请确认 userLogin 云函数已部署且当前 AppID 已绑定该环境。",
+        loginStatusType: "error"
+      });
+    }, 8000);
+    wx.cloud.callFunction({
+      name: "userLogin",
+      data: {
+        profile: {
+          nickName: "微信用户",
+          avatarUrl: ""
+        }
+      },
+      success: (res) => {
+        loginDone = true;
+        clearTimeout(loginTimer);
+        const result = res.result || {};
         this.setData({
-          loginStatus: "正在创建云端工作区...",
-          userProfile: userInfo,
-          userDisplayName: userInfo.nickName || "微信用户"
-        });
-        wx.cloud.callFunction({
-          name: "userLogin",
-          data: {
-            profile: {
-              nickName: userInfo.nickName,
-              avatarUrl: userInfo.avatarUrl
-            }
-          },
-          success: (res) => {
-            const result = res.result || {};
-            this.setData({
-              isLoggedIn: true,
-              demoMode: false,
-              openid: result.openid || "",
-              loginStatus: "登录成功，工作区已就绪。",
-              loginStatusType: "success",
-              uploadStatus: "已登录，可选择表格并上传到云端。",
-              statusType: "success"
-            });
-          },
-          fail: (error) => {
-            this.setData({
-              loginStatus: `云端登录失败：${error.errMsg || "请检查云函数 userLogin"}`,
-              loginStatusType: "error"
-            });
-          }
+          isLoggedIn: true,
+          demoMode: false,
+          openid: result.openid || "",
+          userDisplayName: result.user?.nickName || "微信用户",
+          loginStatus: "登录成功，工作区已就绪。",
+          loginStatusType: "success",
+          uploadStatus: "已登录，可选择表格并上传到云端。",
+          statusType: "success"
         });
       },
-      fail: () => {
+      fail: (error) => {
+        loginDone = true;
+        clearTimeout(loginTimer);
         this.setData({
-          loginStatus: "你取消了微信授权，可稍后再次登录。",
+          loginStatus: `云端登录失败：${error.errMsg || "请检查云函数 userLogin 是否部署"}`,
           loginStatusType: "error"
         });
       }
@@ -297,7 +296,9 @@ Page({
   },
 
   setView(event) {
-    this.setData({ activeView: event.currentTarget.dataset.view });
+    this.setData({ activeView: event.currentTarget.dataset.view }, () => {
+      this.refreshDockActions();
+    });
   },
 
   chooseCertFile() {
@@ -483,6 +484,40 @@ Page({
     wx.showToast({ title: "映射已确认", icon: "success" });
   },
 
+  confirmSelectedMatch() {
+    wx.showToast({ title: "已确认匹配", icon: "success" });
+  },
+
+  handlePrimaryAction() {
+    const actionMap = {
+      upload: "runMatch",
+      mapping: "confirmMapping",
+      matching: "confirmSelectedMatch",
+      evaluation: "openReview",
+      exceptions: "makeReviewTask",
+      export: "exportExcel"
+    };
+    const method = actionMap[this.data.activeView] || "runMatch";
+    this[method]();
+  },
+
+  handleSecondaryAction() {
+    const actionMap = {
+      upload: "loadDemo",
+      mapping: "loadDemo",
+      matching: "openReview",
+      evaluation: "loadDemo",
+      exceptions: "openReview",
+      export: "previewDefaultExport"
+    };
+    const method = actionMap[this.data.activeView] || "loadDemo";
+    this[method]();
+  },
+
+  previewDefaultExport() {
+    this.setData({ exportPreview: "匹配明细表：包含发票、凭证、科目、差异与确认状态。" });
+  },
+
   setFilter(event) {
     this.setData({ activeFilter: event.currentTarget.dataset.filter }, () => {
       this.refreshDerived();
@@ -606,6 +641,21 @@ Page({
       reworkRateText: percent(summary.rework_rate),
       statusBars,
       insights
+    }, () => {
+      this.refreshDockActions();
     });
+  },
+
+  refreshDockActions() {
+    const dockMap = {
+      upload: ["DEMO 示例", "RUN 匹配"],
+      mapping: ["DEMO 示例", "OK 映射"],
+      matching: ["SCAN 复核", "OK 确认"],
+      evaluation: ["DEMO 示例", "SCAN 处理"],
+      exceptions: ["SCAN 复核", "TASK 生成"],
+      export: ["VIEW 预览", "OUT 导出"]
+    };
+    const [secondaryActionText, primaryActionText] = dockMap[this.data.activeView] || dockMap.upload;
+    this.setData({ secondaryActionText, primaryActionText });
   }
 });

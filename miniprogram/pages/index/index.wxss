@@ -257,8 +257,7 @@
   font-size: 24rpx;
 }
 
-.mini-command,
-.bottom-command {
+.mini-command {
   min-height: 64rpx;
   padding: 0 22rpx;
   display: flex;
@@ -660,55 +659,75 @@
   background: #fffdf4;
 }
 
-.bottom-actions {
+.mobile-dock {
   position: fixed;
-  left: 22rpx;
-  right: 22rpx;
-  bottom: 108rpx;
+  left: 18rpx;
+  right: 18rpx;
+  bottom: calc(16rpx + env(safe-area-inset-bottom));
   z-index: 20;
-  display: grid;
-  grid-template-columns: 1fr 1fr 1.18fr;
-  gap: 10rpx;
+  padding: 12rpx;
+  border: 4rpx solid #e60012;
+  background: rgba(7, 7, 10, 0.96);
+  box-shadow: 0 -8rpx 0 rgba(0, 0, 0, 0.38);
 }
 
-.bottom-command {
-  min-height: 72rpx;
-  box-shadow: 6rpx 6rpx 0 #000;
+.dock-tabs {
+  width: 100%;
+  white-space: nowrap;
 }
 
-.tabbar {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 21;
-  height: 96rpx;
-  padding: 10rpx 12rpx calc(10rpx + env(safe-area-inset-bottom));
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 6rpx;
-  background: #07070a;
-  border-top: 5rpx solid #e60012;
+.dock-tabs-inner {
+  display: inline-flex;
+  gap: 8rpx;
+  padding-bottom: 10rpx;
 }
 
-.tab {
-  min-height: 68rpx;
-  display: flex;
-  flex-direction: column;
+.dock-tab {
+  min-width: 116rpx;
+  min-height: 58rpx;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 6rpx;
   clip-path: polygon(0 0, calc(100% - 10rpx) 0, 100% 100%, 8rpx 100%);
   background: #22242a;
   color: #f7f1df;
-  font-size: 19rpx;
+  font-size: 22rpx;
   font-weight: 900;
 }
 
-.tab text:first-child {
+.dock-tab text:first-child {
   color: #e60012;
 }
 
-.tab.active {
+.dock-tab.active {
   background: #f7f1df;
   color: #0b0b0f;
+}
+
+.dock-actions {
+  display: grid;
+  grid-template-columns: 0.86fr 1.14fr;
+  gap: 12rpx;
+}
+
+.dock-action {
+  min-height: 78rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  clip-path: polygon(0 0, calc(100% - 16rpx) 0, 100% 100%, 12rpx 100%);
+  font-size: 26rpx;
+  font-weight: 900;
+  box-shadow: 6rpx 6rpx 0 #000;
+}
+
+.dock-action.secondary {
+  background: #f7f1df;
+  color: #0b0b0f;
+}
+
+.dock-action.primary {
+  background: #e60012;
+  color: #f7f1df;
 }
