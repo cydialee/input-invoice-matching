@@ -53,6 +53,8 @@ D:\微信小程序开发\new-chat-2\miniprogram
 cloud1-d9gplh0t75a05042b
 ```
 
+注意：微信小程序运行时不会自动读取根目录 `.env`。云环境 ID 已直接写入 `miniprogram/app.js` 的 `wx.cloud.init` 与 `globalData.cloudConfig`。`.env` 只适合作为你本地命令行脚本的辅助配置。
+
 使用前请确认云开发控制台已存在以下集合：
 
 ```text

@@ -18,3 +18,7 @@ Thumbs.db
 
 # WeChat DevTools local preferences
 project.private.config.json
+
+# Local environment variables
+.env
+.env.*

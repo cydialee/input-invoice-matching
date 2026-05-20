@@ -105,6 +105,22 @@ users/{openid}/reports/{jobId}/audit-trace.xlsx
 - `createMatchJob`：登记一次匹配任务，写入上传文件和汇总数据。
 - `saveReportAsset`：登记生成后的报表文件，并关联到任务。
 
+### 小程序调用要求
+
+小程序端使用 `wx.cloud.callFunction` 调用云函数，因此这三个函数必须是普通云函数/Event Function，入口形态应为：
+
+```js
+exports.main = async (event, context) => {}
+```
+
+不要把它们创建成 HTTP 函数、云托管服务或网关入口。如果开发者工具提示：
+
+```text
+FunctionType parameter is invalid
+```
+
+优先检查云开发控制台里同名函数的类型。解决方式是删除/重命名错误类型的同名函数，然后按 `cloudfunctions/userLogin`、`cloudfunctions/createMatchJob`、`cloudfunctions/saveReportAsset` 目录重新上传部署为普通云函数。
+
 ## 权限建议
 
 - 所有集合按 `ownerOpenid` 做用户隔离。

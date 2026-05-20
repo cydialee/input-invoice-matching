@@ -131,6 +131,17 @@ function percent(value) {
   return `${((Number(value || 0)) * 100).toFixed(1)}%`;
 }
 
+function cloudFunctionErrorMessage(error, functionName) {
+  const message = error?.errMsg || "";
+  if (message.includes("FunctionType parameter is invalid")) {
+    return `${functionName} 云函数类型不匹配：小程序 wx.cloud.callFunction 只能调用普通云函数/Event Function。请确认云端 ${functionName} 不是 HTTP 函数或云托管入口。`;
+  }
+  if (message.includes("-5010001") || message.includes("resource system error")) {
+    return `${functionName} 云函数调用失败：请确认函数已部署到 cloud1-d9gplh0t75a05042b，且 AppID 已绑定该云环境。`;
+  }
+  return `云端登录失败：${message || `请检查云函数 ${functionName}`}`;
+}
+
 Page({
   data: {
     tabs: [
@@ -249,7 +260,8 @@ Page({
       });
     }, 8000);
     wx.cloud.callFunction({
-      name: "userLogin",
+      name: app.globalData.functions.userLogin,
+      config: app.globalData.cloudConfig,
       data: {
         profile: {
           nickName: "微信用户",
@@ -275,7 +287,7 @@ Page({
         loginDone = true;
         clearTimeout(loginTimer);
         this.setData({
-          loginStatus: `云端登录失败：${error.errMsg || "请检查云函数 userLogin 是否部署"}`,
+          loginStatus: cloudFunctionErrorMessage(error, app.globalData.functions.userLogin),
           loginStatusType: "error"
         });
       }
@@ -339,6 +351,7 @@ Page({
     const safeName = (file.name || `${kind}.xlsx`).replace(/[\\/:*?"<>|]/g, "_");
     const cloudPath = `users/${this.data.openid}/uploads/${Date.now()}-${kind}-${safeName}`;
     wx.cloud.uploadFile({
+      config: app.globalData.cloudConfig,
       cloudPath,
       filePath: file.path,
       success: (res) => {
@@ -457,7 +470,8 @@ Page({
   createCloudMatchJob(report) {
     if (this.data.demoMode || !wx.cloud || !this.data.openid) return;
     wx.cloud.callFunction({
-      name: "createMatchJob",
+      name: app.globalData.functions.createMatchJob,
+      config: app.globalData.cloudConfig,
       data: {
         period: report.period || report.summary?.period || "",
         files: {
