@@ -133,6 +133,9 @@ function percent(value) {
 
 function cloudFunctionErrorMessage(error, functionName) {
   const message = error?.errMsg || "";
+  if (message.includes("DATABASE_COLLECTION_NOT_EXIST") || message.includes("collection not exists")) {
+    return "云数据库集合未创建：请在云开发数据库中创建 users、match_jobs、file_assets、review_actions。";
+  }
   if (message.includes("FunctionType parameter is invalid")) {
     return `${functionName} 云函数类型不匹配：小程序 wx.cloud.callFunction 只能调用普通云函数/Event Function。请确认云端 ${functionName} 不是 HTTP 函数或云托管入口。`;
   }
@@ -272,6 +275,13 @@ Page({
         loginDone = true;
         clearTimeout(loginTimer);
         const result = res.result || {};
+        if (result.ok === false) {
+          this.setData({
+            loginStatus: result.message || "云端登录失败，请检查云数据库集合配置。",
+            loginStatusType: "error"
+          });
+          return;
+        }
         this.setData({
           isLoggedIn: true,
           demoMode: false,
@@ -489,6 +499,13 @@ Page({
       },
       success: (res) => {
         const jobId = res.result?.jobId || "";
+        if (res.result?.ok === false) {
+          this.setData({
+            uploadStatus: res.result.message || "匹配任务登记失败，请检查云数据库集合。",
+            statusType: "error"
+          });
+          return;
+        }
         this.setData({ currentJobId: jobId });
       }
     });
