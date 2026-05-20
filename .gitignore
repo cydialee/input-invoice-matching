@@ -15,3 +15,6 @@ repaired_workbooks/
 Thumbs.db
 .vscode/
 .idea/
+
+# WeChat DevTools local preferences
+project.private.config.json

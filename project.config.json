@@ -1,0 +1,28 @@
+{
+  "appid": "wxa773b29348681824",
+  "compileType": "miniprogram",
+  "libVersion": "3.16.0",
+  "miniprogramRoot": "miniprogram/",
+  "projectname": "进项发票匹配",
+  "setting": {
+    "urlCheck": false,
+    "es6": true,
+    "enhance": true,
+    "postcss": true,
+    "minified": false,
+    "minifyWXML": false,
+    "uglifyFileName": false,
+    "packNpmRelationList": [],
+    "babelSetting": {
+      "ignore": [],
+      "disablePlugins": [],
+      "outputPath": ""
+    },
+    "useCompilerPlugins": false
+  },
+  "packOptions": {
+    "ignore": [],
+    "include": []
+  },
+  "editorSetting": {}
+}
