@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>进项发票勾稽 MVP</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="主导航">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">F</div>
+          <div>
+            <div class="brand-name">发票勾稽台</div>
+            <div class="brand-subtitle">TAX MATCH // MVP</div>
+          </div>
+        </div>
+
+        <nav class="nav-stack" aria-label="流程">
+          <button class="nav-item active" data-view="upload" type="button">
+            <span class="nav-index">01</span>
+            <span>数据上传</span>
+          </button>
+          <button class="nav-item" data-view="mapping" type="button">
+            <span class="nav-index">02</span>
+            <span>字段映射</span>
+          </button>
+          <button class="nav-item" data-view="matching" type="button">
+            <span class="nav-index">03</span>
+            <span>自动匹配</span>
+          </button>
+          <button class="nav-item" data-view="evaluation" type="button">
+            <span class="nav-index">04</span>
+            <span>评估看板</span>
+          </button>
+          <button class="nav-item" data-view="exceptions" type="button">
+            <span class="nav-index">05</span>
+            <span>差异处理</span>
+          </button>
+          <button class="nav-item" data-view="export" type="button">
+            <span class="nav-index">06</span>
+            <span>报告导出</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-footer">
+          <div class="period-label">当前期间</div>
+          <button class="period-button" type="button" id="currentPeriod" aria-label="当前期间">待识别</button>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <div>
+            <p class="scene-label">MISSION // INPUT TAX TRACE</p>
+            <h1>进项发票到入账科目的追溯匹配</h1>
+            <p>把认证清单与序时账、进项明细账勾稽到发票粒度。</p>
+          </div>
+          <div class="topbar-actions command-deck">
+            <button class="ghost-button command-button" type="button" id="clearData" data-icon="RESET">清空数据</button>
+            <button class="ghost-button command-button" type="button" id="exportExcel" data-icon="OUT">导出结果</button>
+            <button class="primary-button command-button" type="button" id="runMatch" data-icon="RUN">运行匹配</button>
+          </div>
+        </header>
+
+        <section class="kpi-grid" aria-label="本期概览">
+          <div class="metric">
+            <span class="metric-label">认证发票</span>
+            <strong id="invoiceCount">0</strong>
+            <span class="metric-note">税额合计 0.00</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">已匹配</span>
+            <strong id="matchedCount">0</strong>
+            <span class="metric-note success">平均置信度 0%</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">需复核</span>
+            <strong id="reviewCount">0</strong>
+            <span class="metric-note warning">含合并、拆分、疑似</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">未匹配</span>
+            <strong id="unmatchedCount">0</strong>
+            <span class="metric-note danger">需补充凭证线索</span>
+          </div>
+        </section>
+
+        <section class="view active" id="upload" aria-labelledby="uploadTitle">
+          <div class="section-heading">
+            <div>
+              <p class="scene-label">START POINT</p>
+              <h2 id="uploadTitle">数据上传</h2>
+              <p>第一版先适配 Excel/CSV，后续再接账套导出模板。</p>
+            </div>
+            <button class="secondary-button command-button" type="button" id="loadDemo" data-icon="DEMO">载入示例数据</button>
+          </div>
+
+          <div class="upload-layout">
+            <label class="upload-drop" tabindex="0" aria-label="上传认证清单">
+              <div class="file-badge">清单 A</div>
+              <h3>本期认证清单</h3>
+              <p>仅读取“发票”Sheet：发票号码、销方名称、开票日期、金额、税额、勾选期间</p>
+              <input id="certFile" type="file" accept=".xlsx,.xls,.csv">
+              <div class="file-meta" id="certFileName">Excel / CSV</div>
+            </label>
+            <label class="upload-drop accent" tabindex="0" aria-label="上传进项明细账或序时账">
+              <div class="file-badge accent">账簿 B</div>
+              <h3>进项明细账 / 序时账</h3>
+              <p>凭证号、入账日期、摘要、科目、供应商、借贷金额、项目、部门</p>
+              <input id="ledgerFile" type="file" accept=".xlsx,.xls,.csv">
+              <div class="file-meta" id="ledgerFileName">Excel / CSV</div>
+            </label>
+          </div>
+
+          <div class="upload-status" id="uploadStatus">请在本地服务地址打开页面后上传两份 Excel，再运行匹配。</div>
+
+          <div class="process-band" aria-label="处理流程">
+            <div class="process-step done">解析文件</div>
+            <div class="process-step done">识别字段</div>
+            <div class="process-step current">生成候选</div>
+            <div class="process-step">组合求和</div>
+            <div class="process-step">人工确认</div>
+          </div>
+        </section>
+
+        <section class="view" id="mapping" aria-labelledby="mappingTitle">
+          <div class="section-heading">
+            <div>
+              <p class="scene-label">FIELD LINK</p>
+              <h2 id="mappingTitle">字段映射</h2>
+              <p>保留用户确认环节，避免不同账套模板导致误判。</p>
+            </div>
+            <button class="primary-button command-button" type="button" data-icon="OK">确认映射</button>
+          </div>
+
+          <div class="mapping-grid">
+            <div class="mapping-panel">
+              <h3>认证清单字段</h3>
+              <label>发票号码<select><option>发票号码</option><option>票据号码</option></select></label>
+              <label>销方名称<select><option>销方名称</option><option>供应商名称</option></select></label>
+              <label>不含税金额<select><option>金额</option><option>不含税金额</option></select></label>
+              <label>税额<select><option>税额</option><option>进项税额</option></select></label>
+              <label>价税合计<select><option>价税合计</option><option>含税金额</option></select></label>
+            </div>
+
+            <div class="mapping-panel">
+              <h3>账务明细字段</h3>
+              <label>凭证号<select><option>凭证号</option><option>记账凭证编号</option></select></label>
+              <label>供应商<select><option>往来单位</option><option>摘要</option></select></label>
+              <label>科目<select><option>会计科目</option><option>明细科目</option></select></label>
+              <label>金额<select><option>借方金额</option><option>发生额</option></select></label>
+              <label>项目<select><option>项目名称</option><option>辅助核算</option></select></label>
+            </div>
+
+            <div class="rule-panel">
+              <h3>匹配规则</h3>
+              <label class="check-row"><input type="checkbox" checked> 供应商简称与全称模糊匹配</label>
+              <label class="check-row"><input type="checkbox" checked> 允许 0.02 元以内尾差</label>
+              <label class="check-row"><input type="checkbox" checked> 支持多票合并为一张凭证</label>
+              <label class="check-row"><input type="checkbox"> 允许跨月入账候选</label>
+              <label class="check-row"><input type="checkbox" checked> 红字发票独立归类</label>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="matching" aria-labelledby="matchingTitle">
+          <div class="section-heading">
+            <div>
+              <p class="scene-label">BATTLE TABLE</p>
+              <h2 id="matchingTitle">自动匹配工作台</h2>
+              <p>财务人员主要在这里确认系统判断、处理低置信度项目。</p>
+            </div>
+            <div class="toolbar">
+              <button class="segmented active" data-filter="all" type="button">全部</button>
+              <button class="segmented" data-filter="review" type="button">需复核</button>
+              <button class="segmented" data-filter="unmatched" type="button">未匹配</button>
+            </div>
+          </div>
+
+          <div class="workbench">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>状态</th>
+                    <th>发票号码</th>
+                    <th>销方</th>
+                    <th class="num">税额</th>
+                    <th>匹配凭证</th>
+                    <th>科目</th>
+                    <th class="num">置信度</th>
+                  </tr>
+                </thead>
+                <tbody id="matchRows"></tbody>
+              </table>
+            </div>
+
+            <aside class="detail-panel" aria-label="匹配详情">
+              <div class="detail-header">
+                <div>
+                  <span class="eyebrow">当前发票</span>
+                  <h3 id="detailInvoice">请选择一张发票</h3>
+                </div>
+                <span class="status-pill" id="detailStatus">待选择</span>
+              </div>
+
+              <dl class="detail-list">
+                <div><dt>销方</dt><dd id="detailVendor">-</dd></div>
+                <div><dt>税额</dt><dd id="detailTotal">-</dd></div>
+                <div><dt>凭证号</dt><dd id="detailVoucher">-</dd></div>
+                <div><dt>入账科目</dt><dd id="detailSubject">-</dd></div>
+                <div><dt>项目</dt><dd id="detailProject">-</dd></div>
+              </dl>
+
+              <div class="score-box">
+                <div class="score-top">
+                  <span>匹配置信度</span>
+                  <strong id="detailScore">0%</strong>
+                </div>
+                <div class="score-track"><span id="detailBar"></span></div>
+              </div>
+
+              <div class="reason-box">
+                <h4>匹配依据</h4>
+                <ul id="detailReasons"></ul>
+              </div>
+
+              <div class="detail-actions">
+                <button class="primary-button command-button" type="button" data-icon="OK">确认匹配</button>
+                <button class="ghost-button command-button" type="button" data-icon="SWAP">更换候选</button>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <section class="view" id="evaluation" aria-labelledby="evaluationTitle">
+          <div class="section-heading">
+            <div>
+              <p class="scene-label">RESULT SCORE</p>
+              <h2 id="evaluationTitle">匹配准确率与返工率评估</h2>
+              <p>没有人工标注前，先看自动可确定率；人工确认后再计算真实准确率。</p>
+            </div>
+            <button class="secondary-button command-button" type="button" id="openReview" data-icon="SCAN">只看需处理</button>
+          </div>
+
+          <div class="evaluation-grid">
+            <div class="evaluation-metric">
+              <span>样本发票</span>
+              <strong id="evalInvoiceCount">0</strong>
+              <small>来自本期认证清单</small>
+            </div>
+            <div class="evaluation-metric">
+              <span>自动可确定率</span>
+              <strong id="evalAutoRate">0%</strong>
+              <small>单笔税额 + 合并 + 凑数 + 拆分</small>
+            </div>
+            <div class="evaluation-metric">
+              <span>预计返工率</span>
+              <strong id="evalReworkRate">0%</strong>
+              <small>需复核 + 未匹配</small>
+            </div>
+            <div class="evaluation-metric">
+              <span>组合/拆分组</span>
+              <strong id="evalExactCount">0</strong>
+              <small>多票一账或一票多账</small>
+            </div>
+          </div>
+
+          <div class="quality-layout">
+            <div class="quality-panel">
+              <h3>匹配分布</h3>
+              <div class="bar-list" id="statusBars"></div>
+            </div>
+            <div class="quality-panel">
+              <h3>当前规则结论</h3>
+              <ul class="insight-list" id="qualityInsights"></ul>
+            </div>
+          </div>
+
+          <div class="table-wrap compact">
+            <table>
+              <thead>
+                <tr>
+                  <th>状态</th>
+                  <th>发票号码</th>
+                  <th>销方</th>
+                  <th class="num">税额</th>
+                  <th>处理原因</th>
+                  <th>候选凭证</th>
+                </tr>
+              </thead>
+              <tbody id="evalRows"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="view" id="exceptions" aria-labelledby="exceptionTitle">
+          <div class="section-heading">
+            <div>
+              <p class="scene-label">DANGER LIST</p>
+              <h2 id="exceptionTitle">差异处理</h2>
+              <p>把财务真正需要看的异常集中出来。</p>
+            </div>
+            <button class="secondary-button command-button" type="button" data-icon="TASK">生成复核任务</button>
+          </div>
+
+          <div class="exception-grid">
+            <article class="exception-item">
+              <span class="risk high">高</span>
+              <h3>票有账无</h3>
+              <p>上海启辰信息技术有限公司 23,850.00，未找到同供应商或同金额凭证。</p>
+            </article>
+            <article class="exception-item">
+              <span class="risk medium">中</span>
+              <h3>合并凭证需确认</h3>
+              <p>北京华采材料有限公司 3 张发票合计 128,700.00，对应 记-0418-023。</p>
+            </article>
+            <article class="exception-item">
+              <span class="risk medium">中</span>
+              <h3>摘要供应商不一致</h3>
+              <p>账务摘要为“办公耗材采购”，未出现供应商简称，但金额和税额一致。</p>
+            </article>
+            <article class="exception-item">
+              <span class="risk low">低</span>
+              <h3>金额尾差</h3>
+              <p>杭州云维服务有限公司存在 0.01 元差异，疑似四舍五入造成。</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="view" id="export" aria-labelledby="exportTitle">
+          <div class="section-heading">
+            <div>
+              <p class="scene-label">OUTPUT</p>
+              <h2 id="exportTitle">报告导出</h2>
+              <p>输出给财务复核、审计底稿和管理层追溯。</p>
+            </div>
+            <button class="primary-button command-button" type="button" id="exportExcelBottom" data-icon="XLS">导出 Excel</button>
+          </div>
+
+          <div class="export-layout">
+            <div class="export-panel">
+              <h3>匹配明细表</h3>
+              <p>每张认证发票对应凭证号、会计科目、项目、金额差异和确认状态。</p>
+              <button class="secondary-button command-button" type="button" data-preview="details" data-icon="VIEW">预览</button>
+            </div>
+            <div class="export-panel">
+              <h3>差异清单</h3>
+              <p>未匹配、重复匹配、跨期入账、红字发票和供应商异常。</p>
+              <button class="secondary-button command-button" type="button" data-preview="exceptions" data-icon="VIEW">预览</button>
+            </div>
+            <div class="export-panel">
+              <h3>规则留痕</h3>
+              <p>字段映射、匹配规则、人工确认记录和处理时间。</p>
+              <button class="secondary-button command-button" type="button" data-preview="rules" data-icon="VIEW">预览</button>
+            </div>
+          </div>
+          <div class="export-preview" id="exportPreview" aria-live="polite"></div>
+        </section>
+      </main>
+    </div>
+
+    <script src="sample-data.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,17 @@
+# Runtime artifacts
+__pycache__/
+*.py[cod]
+
+# Local uploads and generated files
+uploads/
+outputs/
+repaired_workbooks/
+
+# Logs
+*.log
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
