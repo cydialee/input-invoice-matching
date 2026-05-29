@@ -6,6 +6,7 @@ import time
 import zipfile
 from collections import Counter, defaultdict
 from dataclasses import dataclass
+from datetime import datetime, time as dt_time
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from pathlib import Path
 from typing import Iterable
@@ -13,6 +14,11 @@ from typing import Iterable
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
+
+try:
+    import xlrd
+except ImportError:
+    xlrd = None
 
 
 INVOICE_NO_RE = re.compile(r"\d{14,24}")
@@ -32,6 +38,52 @@ MINIMAL_STYLES_XML = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
   <dxfs count="0"/>
   <tableStyles count="0" defaultTableStyle="TableStyleMedium2" defaultPivotStyle="PivotStyleLight16"/>
 </styleSheet>""".encode("utf-8")
+
+
+class CellValue:
+    def __init__(self, value):
+        self.value = value
+
+
+class XlrdSheetAdapter:
+    def __init__(self, book, sheet):
+        self._book = book
+        self._sheet = sheet
+        self.title = sheet.name
+        self.max_row = sheet.nrows
+        self.max_column = sheet.ncols
+
+    def cell(self, row_idx: int, col_idx: int) -> CellValue:
+        if row_idx < 1 or col_idx < 1:
+            return CellValue(None)
+        row_zero = row_idx - 1
+        col_zero = col_idx - 1
+        if row_zero >= self._sheet.nrows or col_zero >= self._sheet.ncols:
+            return CellValue(None)
+
+        cell_type = self._sheet.cell_type(row_zero, col_zero)
+        value = self._sheet.cell_value(row_zero, col_zero)
+        if cell_type == xlrd.XL_CELL_DATE:
+            value = xlrd.xldate.xldate_as_datetime(value, self._book.datemode)
+            if isinstance(value, datetime) and value.time() == dt_time.min:
+                value = value.date()
+        elif cell_type == xlrd.XL_CELL_NUMBER and isinstance(value, float) and value.is_integer():
+            value = int(value)
+        return CellValue(value)
+
+
+class WorkbookAdapter:
+    def __init__(self, workbook, worksheets):
+        self._workbook = workbook
+        self.worksheets = worksheets
+
+    def close(self):
+        close = getattr(self._workbook, "close", None)
+        if callable(close):
+            close()
+        release = getattr(self._workbook, "release_resources", None)
+        if callable(release):
+            release()
 
 
 def text(value) -> str:
@@ -66,6 +118,24 @@ def load_workbook_safe(path: Path, **kwargs):
         return load_workbook(repaired_path, **kwargs)
 
 
+def load_xls_workbook(path: Path) -> WorkbookAdapter:
+    if xlrd is None:
+        raise RuntimeError(
+            "当前环境缺少 xlrd，无法读取 .xls 文件。请先安装 xlrd>=2.0.1，或将文件另存为 .xlsx 后重试。"
+        )
+    book = xlrd.open_workbook(str(path))
+    sheets = [XlrdSheetAdapter(book, sheet) for sheet in book.sheets()]
+    return WorkbookAdapter(book, sheets)
+
+
+def open_excel_workbook(path: Path, **kwargs) -> WorkbookAdapter:
+    suffix = path.suffix.lower()
+    if suffix == ".xls":
+        return load_xls_workbook(path)
+    workbook = load_workbook_safe(path, **kwargs)
+    return WorkbookAdapter(workbook, workbook.worksheets)
+
+
 def money(value) -> Decimal:
     if value is None or value == "":
         return Decimal("0.00")
@@ -90,7 +160,7 @@ def format_period(value: str) -> str:
 
 
 def detect_certification_period(path: Path) -> str:
-    wb = load_workbook_safe(path, data_only=True, read_only=True)
+    wb = open_excel_workbook(path, data_only=True, read_only=True)
     try:
         for ws in wb.worksheets:
             for row_idx in range(1, min(ws.max_row, 12) + 1):
@@ -206,7 +276,7 @@ def is_certification_invoice_sheet(sheet_name: str) -> bool:
 
 
 def read_certification(path: Path) -> list[InvoiceRecord]:
-    wb = load_workbook_safe(path, data_only=True, read_only=True)
+    wb = open_excel_workbook(path, data_only=True, read_only=True)
     invoices: list[InvoiceRecord] = []
     invoice_no_cols = ("数电发票号码", "发票号码", "代扣代缴完税凭证号", "海关缴款书号码")
     vendor_cols = ("销售方纳税人名称", "销方名称", "供应商", "被扣缴人纳税人名称")
@@ -309,7 +379,7 @@ def detect_invoice_no_column(ws, start_row: int, excluded_cols: set[int]) -> int
 
 
 def read_ledger(path: Path) -> list[LedgerRecord]:
-    wb = load_workbook_safe(path, data_only=True, read_only=True)
+    wb = open_excel_workbook(path, data_only=True, read_only=True)
     records: list[LedgerRecord] = []
 
     try:
